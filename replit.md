@@ -1,10 +1,17 @@
-# HealthGuard - Health Monitoring Application
+# HealthGuard - Health Monitoring PWA
 
 ## Overview
 
-HealthGuard is a full-stack Progressive Web App (PWA) for real-time health monitoring. The application features a React-based frontend that consumes health data APIs, displaying heart rate trends, daily steps, and sleep metrics through interactive visualizations. The backend provides a REST API built with Express and uses in-memory storage with support for PostgreSQL database integration via Drizzle ORM.
+HealthGuard is a standalone Progressive Web App (PWA) for real-time health monitoring. Built as a pure frontend application, it consumes health data from a configurable remote API, displaying heart rate trends, daily steps, and sleep metrics through interactive visualizations.
 
-The application is designed as a health dashboard with auto-refreshing data, offline capabilities, and installable PWA features for mobile and desktop use.
+**Current Status**: Production-ready PWA with complete features including:
+- Dashboard with real-time KPI cards and heart rate chart
+- Historical data table view
+- Demo mode with realistic mock data for testing
+- Full PWA support (offline caching, installable)
+- Responsive mobile/tablet/desktop layouts
+- Auto-refresh every 10 seconds
+- Temporary fallback to mock data if API is unavailable
 
 ## User Preferences
 
@@ -29,44 +36,48 @@ Preferred communication style: Simple, everyday language.
 - Tailwind CSS for utility-first styling with custom design tokens
 - Inter font family via Google Fonts CDN
 - Responsive layouts using Tailwind breakpoints (mobile-first approach)
+- Mobile hamburger menu for navigation on small screens
 
 **Data Visualization:**
 - Chart.js with react-chartjs-2 for rendering heart rate line charts
 - Custom KPI card components for displaying health metrics
+- Real-time chart updates with smooth animations
 
 **PWA Implementation:**
-- Service worker for offline caching and asset management
-- Web App Manifest for installable application support
+- Service worker (`public/sw.js`) for offline caching and asset management
+- Web App Manifest (`public/manifest.json`) for installable application support
 - beforeinstallprompt event handling for custom install prompts
-- Cache-first strategy for static assets, network-first for API calls
+- Cache-first strategy for static assets
 
-**API Configuration:**
-- Dynamic API base URL configuration via localStorage
-- Environment variable support (VITE_API_BASE_URL)
-- Mock data fallback system for development/testing without backend
-- Setup screen on first launch to configure API endpoint
+**API Configuration & Fallback Strategy:**
+- **Demo Mode**: Users can start with "Try Demo Mode" button for instant access with realistic mock data
+- **Live API Mode**: Configure custom backend URL via setup screen or settings modal
+- **Temporary Fallback**: If API connection fails, app shows sample data with clear alert and "Retry Connection" button
+- **Auto-Recovery**: Every 10-second refresh automatically retries live API connection
+- **No Permanent Lock**: Transient API failures don't permanently switch to mock mode
+- Environment variable support (VITE_API_BASE_URL) for default API URL
 
-### Backend Architecture
+**Mock Data System** (marked with `//todo: remove mock functionality`):
+- Realistic health data generation in `client/src/lib/mockApi.ts`
+- Heart rate: 50-120 bpm with natural variation
+- Steps: 200-700 per 5-minute interval
+- Sleep: 5-9 hours with 0.1-hour precision
+- Multiple test users for data variety
+- Easy to identify and remove when connecting to production backend
 
-**Server Framework:**
-- Express.js for HTTP server and routing
-- TypeScript for type safety across the stack
-- HTTP server creation for potential WebSocket upgrades
+### Backend Architecture (Minimal - PWA is Frontend-Only)
 
-**Development Workflow:**
-- Vite middleware mode integration for development hot-reload
-- Custom logging middleware for API request tracking
-- Raw body preservation for webhook-style integrations
+**Note**: This project is a standalone PWA frontend. The backend exists only to serve the Vite development server and is not required for the PWA to function.
 
-**Storage Layer:**
-- In-memory storage implementation (MemStorage class) for development
-- Interface-based storage design (IStorage) allowing multiple implementations
-- Ready for Drizzle ORM + PostgreSQL integration (schema defined in shared/schema.ts)
+**Development Server:**
+- Express.js serves Vite development middleware
+- TypeScript for type safety
+- Hot module reloading during development
 
-**Build Process:**
-- Frontend: Vite bundling to dist/public
-- Backend: esbuild bundling to dist/index.js with ESM output
-- Separate development and production modes
+**Production Deployment:**
+- Build outputs static files to `dist/public`
+- Can be deployed to any static hosting (Vercel, Netlify, GitHub Pages, etc.)
+- No backend server needed in production
 
 ### Data Models
 
@@ -145,11 +156,48 @@ Preferred communication style: Simple, everyday language.
 - Web App Manifest (browser native)
 - LocalStorage API for configuration persistence
 
-**API Endpoints (Expected):**
-- GET /api/stats - Aggregate health statistics
-- GET /api/data?limit={number} - Health readings with optional limit
+**API Endpoints (Expected from Remote Backend):**
+- `GET {BASE_URL}/api/stats` - Returns aggregate health statistics
+  ```json
+  {
+    "avgHeartRate": 72,
+    "minHeartRate": 58,
+    "maxHeartRate": 95,
+    "stepsToday": 8450
+  }
+  ```
+- `GET {BASE_URL}/api/data?limit={number}` - Returns array of health readings
+  ```json
+  [
+    {
+      "time": "2025-01-01T10:30:00Z",
+      "heartRate": 75,
+      "steps": 1200,
+      "sleepHours": 7.5,
+      "user": "John Doe"
+    }
+  ]
+  ```
+- `POST {BASE_URL}/api/admin/toggle` - Optional admin endpoint (gracefully hidden if CORS blocked)
 
 **Environment Variables:**
-- DATABASE_URL - PostgreSQL connection string (required for database features)
-- VITE_API_BASE_URL - Default API endpoint (optional, can be configured in UI)
-- NODE_ENV - Environment mode (development/production)
+- `VITE_API_BASE_URL` - Default API endpoint (optional, can be configured in UI at runtime)
+- `NODE_ENV` - Environment mode (development/production)
+
+**Recent Changes (November 2025):**
+- ✅ Implemented complete PWA functionality with service worker and manifest
+- ✅ Added demo mode with realistic mock data for instant testing
+- ✅ Implemented temporary API fallback with clear user alerts
+- ✅ Added "Retry Connection" button for manual API recovery
+- ✅ Created mobile-responsive navigation with hamburger menu
+- ✅ Removed permanent mock mode lock - fallback is now per-request
+- ✅ All mock functionality marked with `//todo: remove mock functionality` comments
+- ✅ Comprehensive error handling and loading states
+- ✅ E2E testing completed and passing
+
+**How to Remove Mock Data:**
+1. Search codebase for `//todo: remove mock functionality`
+2. Delete `client/src/lib/mockApi.ts`
+3. Remove mock imports from `client/src/lib/api.ts`, `client/src/pages/Dashboard.tsx`, `client/src/pages/History.tsx`
+4. Remove demo mode button from `client/src/components/SetupScreen.tsx`
+5. Simplify error handling to show standard error messages instead of fallback data
