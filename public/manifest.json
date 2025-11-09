@@ -1,0 +1,37 @@
+{
+  "name": "HealthGuard - Health Monitoring",
+  "short_name": "HealthGuard",
+  "description": "Real-time health monitoring dashboard with heart rate tracking, step counter, and sleep analysis",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#1e73be",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/favicon.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/favicon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["health", "fitness", "medical"],
+  "shortcuts": [
+    {
+      "name": "Dashboard",
+      "url": "/",
+      "description": "View health dashboard"
+    },
+    {
+      "name": "History",
+      "url": "/history",
+      "description": "View health history"
+    }
+  ]
+}
