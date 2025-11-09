@@ -5,12 +5,13 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Button } from "@/components/ui/button";
-import { Settings, Download, Activity, History as HistoryIcon } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Settings, Download, Activity, History as HistoryIcon, Menu, X } from "lucide-react";
 import Dashboard from "@/pages/Dashboard";
 import History from "@/pages/History";
 import SetupScreen from "@/components/SetupScreen";
 import SettingsModal from "@/components/SettingsModal";
-import { getApiBaseUrl, setApiBaseUrl } from "@/lib/api";
+import { getApiBaseUrl, setApiBaseUrl, setUseMockData, isUseMockData } from "@/lib/api";
 import { setupPWA, installPWA, registerServiceWorker } from "@/lib/pwa";
 
 function Router() {
@@ -26,12 +27,14 @@ function Router() {
 function App() {
   const [apiConfigured, setApiConfigured] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [canInstall, setCanInstall] = useState(false);
   const [location] = useLocation();
 
   useEffect(() => {
     const baseUrl = getApiBaseUrl();
-    setApiConfigured(!!baseUrl);
+    const useMock = isUseMockData();
+    setApiConfigured(!!baseUrl || useMock);
     
     setupPWA(setCanInstall);
     registerServiceWorker();
@@ -40,6 +43,13 @@ function App() {
   const handleSaveApiUrl = (url: string) => {
     setApiBaseUrl(url);
     setApiConfigured(true);
+    queryClient.invalidateQueries();
+  };
+
+  const handleUseMock = () => {
+    setUseMockData(true);
+    setApiConfigured(true);
+    queryClient.invalidateQueries();
   };
 
   const handleInstall = async () => {
@@ -53,7 +63,7 @@ function App() {
     return (
       <QueryClientProvider client={queryClient}>
         <TooltipProvider>
-          <SetupScreen onSave={handleSaveApiUrl} />
+          <SetupScreen onSave={handleSaveApiUrl} onUseMock={handleUseMock} />
           <Toaster />
         </TooltipProvider>
       </QueryClientProvider>
@@ -67,13 +77,19 @@ function App() {
           <header className="border-b sticky top-0 bg-background z-50">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
               <div className="flex items-center justify-between h-16">
-                <div className="flex items-center gap-6">
+                <div className="flex items-center gap-4">
                   <div className="flex items-center gap-2">
                     <div className="w-8 h-8 bg-primary rounded-md flex items-center justify-center">
                       <Activity className="w-5 h-5 text-primary-foreground" />
                     </div>
                     <h1 className="text-xl font-bold">HealthGuard</h1>
                   </div>
+                  
+                  {isUseMockData() && (
+                    <Badge variant="secondary" className="hidden sm:flex" data-testid="badge-demo-mode">
+                      Demo Mode
+                    </Badge>
+                  )}
                   
                   <nav className="hidden md:flex items-center gap-1">
                     <Link href="/">
@@ -107,11 +123,11 @@ function App() {
                       variant="outline"
                       size="sm"
                       onClick={handleInstall}
-                      className="gap-2"
+                      className="gap-2 hidden sm:flex"
                       data-testid="button-install"
                     >
                       <Download className="w-4 h-4" />
-                      Install App
+                      <span className="hidden lg:inline">Install App</span>
                     </Button>
                   )}
                   <Button
@@ -119,11 +135,78 @@ function App() {
                     size="icon"
                     onClick={() => setSettingsOpen(true)}
                     data-testid="button-settings"
+                    className="hidden md:flex"
                   >
                     <Settings className="w-5 h-5" />
                   </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                    data-testid="button-mobile-menu"
+                    className="md:hidden"
+                  >
+                    {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+                  </Button>
                 </div>
               </div>
+
+              {mobileMenuOpen && (
+                <div className="md:hidden border-t py-2 space-y-1" data-testid="mobile-menu">
+                  <Link href="/">
+                    <Button
+                      variant={location === '/' ? 'secondary' : 'ghost'}
+                      size="sm"
+                      className="w-full justify-start gap-2"
+                      onClick={() => setMobileMenuOpen(false)}
+                      data-testid="link-mobile-dashboard"
+                    >
+                      <Activity className="w-4 h-4" />
+                      Dashboard
+                    </Button>
+                  </Link>
+                  <Link href="/history">
+                    <Button
+                      variant={location === '/history' ? 'secondary' : 'ghost'}
+                      size="sm"
+                      className="w-full justify-start gap-2"
+                      onClick={() => setMobileMenuOpen(false)}
+                      data-testid="link-mobile-history"
+                    >
+                      <HistoryIcon className="w-4 h-4" />
+                      History
+                    </Button>
+                  </Link>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="w-full justify-start gap-2"
+                    onClick={() => {
+                      setSettingsOpen(true);
+                      setMobileMenuOpen(false);
+                    }}
+                    data-testid="button-mobile-settings"
+                  >
+                    <Settings className="w-4 h-4" />
+                    Settings
+                  </Button>
+                  {canInstall && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="w-full justify-start gap-2"
+                      onClick={() => {
+                        handleInstall();
+                        setMobileMenuOpen(false);
+                      }}
+                      data-testid="button-mobile-install"
+                    >
+                      <Download className="w-4 h-4" />
+                      Install App
+                    </Button>
+                  )}
+                </div>
+              )}
             </div>
           </header>
 

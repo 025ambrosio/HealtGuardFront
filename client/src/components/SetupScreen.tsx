@@ -3,13 +3,14 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Settings } from 'lucide-react';
+import { Settings, Smartphone } from 'lucide-react';
 
 interface SetupScreenProps {
   onSave: (url: string) => void;
+  onUseMock: () => void;
 }
 
-export default function SetupScreen({ onSave }: SetupScreenProps) {
+export default function SetupScreen({ onSave, onUseMock }: SetupScreenProps) {
   const [url, setUrl] = useState('');
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -32,7 +33,7 @@ export default function SetupScreen({ onSave }: SetupScreenProps) {
           </CardDescription>
         </CardHeader>
         
-        <CardContent>
+        <CardContent className="space-y-4">
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="setup-api-url">API Base URL</Label>
@@ -42,7 +43,6 @@ export default function SetupScreen({ onSave }: SetupScreenProps) {
                 placeholder="https://api.example.com"
                 value={url}
                 onChange={(e) => setUrl(e.target.value)}
-                required
                 data-testid="input-setup-url"
               />
               <p className="text-xs text-muted-foreground">
@@ -54,6 +54,28 @@ export default function SetupScreen({ onSave }: SetupScreenProps) {
               Continue
             </Button>
           </form>
+
+          <div className="relative">
+            <div className="absolute inset-0 flex items-center">
+              <span className="w-full border-t" />
+            </div>
+            <div className="relative flex justify-center text-xs uppercase">
+              <span className="bg-card px-2 text-muted-foreground">Or</span>
+            </div>
+          </div>
+
+          <Button
+            variant="outline"
+            className="w-full gap-2"
+            onClick={onUseMock}
+            data-testid="button-demo-mode"
+          >
+            <Smartphone className="w-4 h-4" />
+            Try Demo Mode
+          </Button>
+          <p className="text-xs text-center text-muted-foreground">
+            Explore HealthGuard with sample data
+          </p>
         </CardContent>
       </Card>
     </div>

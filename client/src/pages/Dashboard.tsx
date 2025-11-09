@@ -2,27 +2,61 @@ import { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import KpiCard from '@/components/KpiCard';
 import HrChart from '@/components/HrChart';
-import { fetchStats, fetchData } from '@/lib/api';
-import { Heart, TrendingUp, Moon } from 'lucide-react';
+import { fetchStats, fetchData, isUseMockData } from '@/lib/api';
+import { mockFetchStats, mockFetchData } from '@/lib/mockApi';
+import { Heart, TrendingUp, TrendingDown, Footprints, AlertCircle, RefreshCw } from 'lucide-react';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { queryClient } from '@/lib/queryClient';
 
 export default function Dashboard() {
   const [lastUpdated, setLastUpdated] = useState<string>('');
+  const [usingFallback, setUsingFallback] = useState(false);
 
-  const { data: stats, isLoading: statsLoading, refetch: refetchStats } = useQuery({
+  const { data: stats, isLoading: statsLoading, refetch: refetchStats, error: statsError } = useQuery({
     queryKey: ['/api/stats'],
-    queryFn: fetchStats,
+    queryFn: async () => {
+      if (isUseMockData()) {
+        return mockFetchStats();
+      }
+      try {
+        const data = await fetchStats();
+        setUsingFallback(false);
+        return data;
+      } catch (error) {
+        setUsingFallback(true);
+        return mockFetchStats();
+      }
+    },
     retry: false,
   });
 
-  const { data: chartData, isLoading: chartLoading, refetch: refetchChart } = useQuery({
+  const { data: chartData, isLoading: chartLoading, refetch: refetchChart, error: chartError } = useQuery({
     queryKey: ['/api/data'],
-    queryFn: () => fetchData(120),
+    queryFn: async () => {
+      if (isUseMockData()) {
+        return mockFetchData(120);
+      }
+      try {
+        const data = await fetchData(120);
+        setUsingFallback(false);
+        return data;
+      } catch (error) {
+        setUsingFallback(true);
+        return mockFetchData(120);
+      }
+    },
     retry: false,
   });
 
   const handleRefresh = async () => {
     await Promise.all([refetchStats(), refetchChart()]);
     setLastUpdated(new Date().toLocaleString());
+  };
+
+  const handleRetryConnection = () => {
+    setUsingFallback(false);
+    queryClient.invalidateQueries();
   };
 
   useEffect(() => {
@@ -48,6 +82,25 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-6">
+      {usingFallback && !isUseMockData() && (
+        <Alert data-testid="alert-fallback">
+          <AlertCircle className="h-4 w-4" />
+          <AlertDescription className="flex items-center justify-between gap-4">
+            <span>Unable to connect to API. Showing sample data.</span>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleRetryConnection}
+              className="gap-2"
+              data-testid="button-retry-api"
+            >
+              <RefreshCw className="w-4 h-4" />
+              Retry Connection
+            </Button>
+          </AlertDescription>
+        </Alert>
+      )}
+
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <KpiCard
           label="Avg Heart Rate"
@@ -59,7 +112,7 @@ export default function Dashboard() {
           label="Min Heart Rate"
           value={stats?.minHeartRate || 0}
           unit="bpm"
-          icon={<TrendingUp className="w-5 h-5" />}
+          icon={<TrendingDown className="w-5 h-5" />}
         />
         <KpiCard
           label="Max Heart Rate"
@@ -70,7 +123,7 @@ export default function Dashboard() {
         <KpiCard
           label="Steps Today"
           value={stats?.stepsToday?.toLocaleString() || 0}
-          icon={<Moon className="w-5 h-5" />}
+          icon={<Footprints className="w-5 h-5" />}
         />
       </div>
 
