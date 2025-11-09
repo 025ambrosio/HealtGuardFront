@@ -8,9 +8,11 @@ A standalone Progressive Web App (PWA) for real-time health monitoring that cons
 - **Heart Rate Chart**: Interactive line chart displaying heart rate trends over the last 120 data points
 - **Auto-refresh**: Automatic data updates every 10 seconds with manual refresh option
 - **History View**: Comprehensive table of recent health readings sorted by newest first
+- **Demo Mode**: Try the app instantly with realistic mock data - no backend required
 - **Dynamic API Configuration**: Setup screen on first launch with settings modal for changing API base URL
+- **Automatic Fallback**: If API fails, shows sample data with clear alerts and retry option
 - **PWA Support**: Full offline capabilities with service worker caching and installable app
-- **Responsive Design**: Optimized for mobile, tablet, and desktop devices
+- **Responsive Design**: Optimized for mobile, tablet, and desktop devices with hamburger menu
 
 ## Tech Stack
 
@@ -27,7 +29,7 @@ A standalone Progressive Web App (PWA) for real-time health monitoring that cons
 ### Prerequisites
 
 - Node.js 20+ installed
-- A running HealthGuard backend API
+- (Optional) A running HealthGuard backend API - or use Demo Mode to try the app immediately
 
 ### Installation
 
@@ -44,16 +46,22 @@ npm install
 
 3. Configure API URL (choose one method):
 
-   **Option A: Environment Variable**
+   **Option A: Demo Mode (Quickest)**
+   - Just run `npm run dev`
+   - Click "Try Demo Mode" on the setup screen
+   - No backend required - uses realistic mock data
+
+   **Option B: Environment Variable**
    ```bash
    cp .env.example .env
-   # Edit .env and set VITE_API_BASE_URL
+   # Edit .env and set VITE_API_BASE_URL=https://your-backend-url
    ```
 
-   **Option B: Runtime Configuration**
+   **Option C: Runtime Configuration**
    - Leave .env empty
    - The app will show a setup screen on first launch
    - Enter your API base URL in the browser
+   - Can be changed anytime via Settings button
 
 ### Development
 
@@ -72,10 +80,13 @@ npm run build
 
 The production files will be in the `dist` folder.
 
-### Preview Production Build
+### Static Deployment
+
+For static hosting (Vercel, Netlify, GitHub Pages), you only need the built files:
 
 ```bash
-npm run preview
+npm run build
+# Production files will be in dist/public/
 ```
 
 ## API Configuration
@@ -178,14 +189,28 @@ healthguard-frontend/
 ├── client/
 │   ├── src/
 │   │   ├── components/       # Reusable UI components
+│   │   │   ├── ui/          # Shadcn UI components
+│   │   │   ├── KpiCard.tsx  # KPI metric card
+│   │   │   ├── HrChart.tsx  # Heart rate chart
+│   │   │   ├── HistoryTable.tsx    # Data table
+│   │   │   ├── SetupScreen.tsx     # Initial setup
+│   │   │   └── SettingsModal.tsx   # API config modal
 │   │   ├── pages/            # Page components
+│   │   │   ├── Dashboard.tsx # Main dashboard
+│   │   │   └── History.tsx   # History view
 │   │   ├── lib/              # Utilities and helpers
+│   │   │   ├── api.ts       # API client with base URL logic
+│   │   │   ├── mockApi.ts   # Demo mode mock data
+│   │   │   ├── pwa.ts       # PWA install logic
+│   │   │   └── queryClient.ts  # TanStack Query setup
 │   │   ├── App.tsx           # Main app component
 │   │   └── main.tsx          # Entry point
 │   └── index.html
 ├── public/
 │   ├── manifest.json         # PWA manifest
-│   └── sw.js                 # Service worker
+│   ├── sw.js                 # Service worker
+│   └── favicon.png           # App icon
+├── server/                   # Express dev server (dev only)
 ├── .env.example              # Environment variables template
 ├── vite.config.ts            # Vite configuration
 └── package.json
