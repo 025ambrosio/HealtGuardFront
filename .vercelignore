@@ -1,0 +1,10 @@
+node_modules
+.git
+.env
+.env.local
+*.log
+server
+attached_assets
+healthguard-pwa.tar.gz
+.replit
+replit.nix
